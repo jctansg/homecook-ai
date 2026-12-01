@@ -33,6 +33,11 @@ const S = {
   busy:''
 };
 
+/**
+ * HTML-escape a value for safe interpolation into markup.
+ * * @param {*} s - value to escape (null/undefined become empty string)
+ * * @returns {string} escaped HTML-safe string
+ */
 function esc(s){
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
     { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]
@@ -60,6 +65,12 @@ const REGION_CCY = {
 // which currency's formatting rules apply.
 
 // Region → ISO currency → localized symbol via Intl (no hardcoded symbols).
+/**
+ * Guess the user's currency symbol from the browser locale.
+ * * Region → ISO currency via REGION_CCY, then the localized symbol via
+ * * Intl.NumberFormat — no hardcoded symbol table.
+ * * @returns {string} currency symbol (e.g. '$', '€', '¥')
+ */
 function guessCurrency(){
   try {
     const tag = Intl.NumberFormat().resolvedOptions().locale || 'en-US';
@@ -73,6 +84,10 @@ function guessCurrency(){
 }
 
 // Browser timezone + locale-aware "today" for plan context.
+/**
+ * Browser timezone + locale-aware "today" for plan context.
+ * * @returns {object} {tz, locale, date} — date formatted in the user's locale
+ */
 function localNow(){
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
   const loc = Intl.NumberFormat().resolvedOptions().locale || 'en-US';
@@ -83,6 +98,10 @@ function localNow(){
 }
 
 // Total people in the household (adults + children, minimum 1).
+/**
+ * Total people in the household (adults + children, minimum 1).
+ * * @returns {number}
+ */
 function household(){
   const a = Number(S.planIn.adults) || 0;
   const c = Number(S.planIn.children) || 0;
@@ -92,6 +111,11 @@ function household(){
 /* ------------------------------------------------------------------
  * Persistence
  * ------------------------------------------------------------------ */
+/**
+ * Persist the whole app state to localStorage.
+ * * Side effect: writes LS_KEY; silently ignores quota/serialization errors —
+ * * the photo dataURL alone can be a few hundred KB.
+ */
 function save(){
   try {
     localStorage.setItem(LS_KEY, JSON.stringify({
@@ -103,6 +127,10 @@ function save(){
 }
 // Re-validate everything on the way in: stored JSON can be stale, hand-edited,
 // or written by an older version with a different shape.
+/**
+ * Restore state from localStorage, re-validating every field.
+ * * Migrates the old single "people" count to adults and re-detects currency.
+ */
 function load(){
   let raw = null;
   try { raw = localStorage.getItem(LS_KEY); } catch(err) { return; }
@@ -145,6 +173,12 @@ function load(){
  * ------------------------------------------------------------------ */
 // Accepts a bare host, a /v1 base, or a full .../chat/completions URL —
 // users paste whatever their provider's docs show them.
+/**
+ * Normalize a user-pasted base URL into a .../chat/completions endpoint.
+ * * Accepts bare host, /v1 base, or full path; returns '' for empty input.
+ * * @param {string} raw - configured baseUrl
+ * * @returns {string} absolute completions URL
+ */
 function resolveEndpoint(raw){
   let u = String(raw || '').trim().replace(/\s+/g, '');
   if(!u) return '';
@@ -153,17 +187,38 @@ function resolveEndpoint(raw){
   if(/\/v\d+[a-z0-9]*$/i.test(u)) return u + '/chat/completions';
   return u + '/v1/chat/completions';
 }
+/**
+ * Build request headers: JSON content type plus Bearer auth when a key is set.
+ * * @param {object} cfg - settings record
+ * * @returns {object} headers map
+ */
 function authHeaders(cfg){
   const h = { 'Content-Type':'application/json' };
   if(cfg.apiKey && cfg.apiKey.trim()) h.Authorization = 'Bearer ' + cfg.apiKey.trim();
   return h;
 }
+/**
+ * Whether an endpoint and model are both configured.
+ * * @returns {boolean}
+ */
 function aiReady(){ return !!(S.cfg.baseUrl && S.cfg.model); }
+/**
+ * Map an error to a user-facing message; TypeError means CORS/network failure.
+ * * @param {*} err
+ * * @returns {string} localized message
+ */
 function describeError(err){
   if(err instanceof TypeError) return t('err.cors');
   return (err && err.message) || t('err.generic');
 }
 
+/**
+ * POST a chat completion to the configured endpoint.
+ * * @param {Array} messages - OpenAI-style message list (text or multimodal parts)
+ * * @param {object} [opts] - {cfg, maxTokens}
+ * * @returns {Promise<string>} assistant message content
+ * * @throws {Error} localized errors for no endpoint/model, HTTP failure, bad JSON, empty reply
+ */
 async function chat(messages, opts){
   opts = opts || {};
   const cfg = opts.cfg || S.cfg;
@@ -194,7 +249,7 @@ async function chat(messages, opts){
         const j = JSON.parse(txt);
         detail = (j && j.error && (j.error.message || j.error)) || j.message || '';
       } catch(e) { detail = txt; }
-    } catch(e) { /* no body */ }
+    } catch(e) { /* error response had no readable body */ }
     throw new Error(t('err.reqFail', { status:res.status }) + (detail ? ': ' + String(detail).slice(0, 240) : ''));
   }
 
@@ -213,6 +268,13 @@ async function chat(messages, opts){
 
 // Models wrap JSON in fences and preamble — strip those, then take the
 // outermost { ... } span instead of trusting the whole reply.
+/**
+ * Extract a JSON object from a model reply, tolerating markdown fences
+ * * and surrounding prose by slicing the outermost { ... } span.
+ * * @param {string} text - raw model output
+ * * @returns {object} parsed JSON
+ * * @throws {Error} when no object braces are present
+ */
 function parseJson(text){
   let s = String(text || '').trim();
   s = s.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '');
@@ -224,6 +286,14 @@ function parseJson(text){
 
 // Ask for JSON, and give the model one clean retry if it wrapped the answer
 // in prose or fences. Endpoints vary wildly here, so this is the cheap fix.
+/**
+ * chat() + parseJson() with one retry that appends a JSON-only instruction
+ * * when the first reply is unparseable — endpoints vary wildly here.
+ * * @param {Array} messages
+ * * @param {object} [opts]
+ * * @returns {Promise<object>} parsed JSON
+ * * @throws {Error} localized error when both attempts fail
+ */
 async function askJson(messages, opts){
   let err = null;
   for(let attempt = 0; attempt < 2; attempt++){
@@ -244,6 +314,14 @@ async function askJson(messages, opts){
 // Cap at 1100px / JPEG 0.82 — the result is a dataURL persisted in
 // localStorage, so every KB counts against the ~5 MB quota (shared with the
 // cook/week JSON blobs).
+/**
+ * Downscale an image file to a JPEG dataURL (max px on the long side).
+ * * The cap keeps the persisted dataURL small enough for localStorage.
+ * * @param {File} file - image file
+ * * @param {number} [max=1100] - max dimension in px
+ * * @returns {Promise<string>} data:image/jpeg URL
+ * * @throws {Error} localized errors for non-image/unreadable input
+ */
 function resizeImage(file, max){
   max = max || 1100;
   return new Promise((resolve, reject) => {
@@ -267,6 +345,10 @@ function resizeImage(file, max){
   });
 }
 
+/**
+ * Resize a picked photo into S.photo and re-render.
+ * * @param {File} file
+ */
 async function handleFile(file){
   if(!file) return;
   try {
@@ -278,6 +360,9 @@ async function handleFile(file){
   }
 }
 
+/**
+ * Toggle the empty/filled photo states and set the preview src.
+ */
 function renderPhoto(){
   const has = !!S.photo;
   $('#shotEmpty').hidden = has;
@@ -289,9 +374,18 @@ function renderPhoto(){
 /* ------------------------------------------------------------------
  * Ingredients
  * ------------------------------------------------------------------ */
+/**
+ * Parse the ingredients textarea into a trimmed item list.
+ * * Splits on commas, newlines and semicolons.
+ * * @returns {string[]}
+ */
 function ingList(){
   return $('#ingredients').value.split(/[,\n;]+/).map(s => s.trim()).filter(Boolean);
 }
+/**
+ * Write an item list back into the textarea and persist.
+ * * @param {string[]} list
+ */
 function setIngList(list){
   $('#ingredients').value = list.join(', ');
   save();
@@ -302,6 +396,11 @@ function setIngList(list){
  * ------------------------------------------------------------------ */
 const COOK_SYSTEM = 'You are HomeCook AI, a resourceful home cook and recipe developer. You suggest food a real person can cook tonight with cheap, widely available extras. Be concrete: real quantities, real times, no filler, no invented techniques.';
 
+/**
+ * Build the system+user messages for recipe generation, including
+ * * the attached photo as a multimodal image part when present.
+ * * @returns {Array} OpenAI-style messages
+ */
 function cookMessages(){
   const list = ingList();
   const lines = [];
@@ -322,6 +421,11 @@ function cookMessages(){
   ];
 }
 
+/**
+ * Build the system+user messages for weekly meal planning: household,
+ * * budget, calories, diet, pantry — plus locale/timezone context.
+ * * @returns {Array} OpenAI-style messages
+ */
 function planMessages(){
   const p = S.planIn;
   const lines = [];
@@ -352,6 +456,12 @@ function planMessages(){
 }
 
 // A photo, when present, rides along as an image part on the last user turn.
+/**
+ * Return the user content for cookMessages(): plain text, or a
+ *  * multimodal parts array carrying the photo dataURL.
+ *  * @param {string} text
+ *  * @returns {string|Array}
+ */
 function putPhoto(text){
   if(!S.photo) return text;
   return [
@@ -364,22 +474,45 @@ function putPhoto(text){
  * Cook results
  * ------------------------------------------------------------------ */
 // Models drift between "item":"..." strings and {item,have} objects — accept both.
+/**
+ * Normalize a model ingredient entry to {item, have}.
+ * * Accepts bare strings (treated as already-owned) or objects.
+ * * @param {*} x
+ * * @returns {object}
+ */
 function asIngredient(x){
   if(typeof x === 'string') return { item:x, have:true };
   return { item:String((x && (x.item || x.name)) || ''), have: !(x && x.have === false) };
 }
 // Steps arrive as strings or {text|step} objects depending on the model.
+/**
+ * Normalize model steps (strings or {text|step} objects) to a string array.
+ * * @param {*} x
+ * * @returns {string[]}
+ */
 function asSteps(x){
   if(!Array.isArray(x)) return [];
   return x.map(s => typeof s === 'string' ? s : (s && (s.text || s.step)) || '').filter(Boolean);
 }
 // Tolerate "about $12.50" style strings — strip to a float, 0 when absent.
+/**
+ * Coerce a model number to a float, tolerating "about $12.50" strings.
+ * * @param {*} x
+ * * @returns {number} 0 when unparseable
+ */
 function num(x){
   const n = typeof x === 'number' ? x : parseFloat(String(x == null ? '' : x).replace(/[^0-9.\-]/g, ''));
   return isFinite(n) ? n : 0;
 }
 // Symbol prefix, no currency code — matches how the prompt asks the model
 // to estimate. Whole units at triple digits: cents there are false precision.
+/**
+ * Format an estimated cost as "symbol + amount" — whole units at
+ *  * triple digits since cents there are false precision.
+ *  * @param {*} n - amount
+ *  * @param {string} [cur] - currency symbol, defaults to planIn.cur
+ *  * @returns {string} e.g. '$12.50', '$120', or '' for zero
+ */
 function money(n, cur){
   const v = num(n);
   if(!v) return '';
@@ -387,6 +520,12 @@ function money(n, cur){
   return c + (v >= 100 ? Math.round(v) : v.toFixed(2));
 }
 
+/**
+ * Render recipe results: seen-ingredients chips, per-dish cards with
+ *  * have/buy ingredient tags, steps, tips, and the use-up note.
+ *  * @param {object} data - parsed AI JSON
+ *  * @throws {Error} when no usable dishes are returned
+ */
 function renderCook(data){
   const dishes = Array.isArray(data && data.dishes) ? data.dishes.filter(d => d && d.name).slice(0, 6) : [];
   if(!dishes.length) throw new Error(t('cook.none'));
@@ -433,6 +572,12 @@ function renderCook(data){
 /* ------------------------------------------------------------------
  * Plan results
  * ------------------------------------------------------------------ */
+/**
+ * Render the weekly plan: totals row, per-day meal rows, grocery
+ *  * list grouped by aisle with persisted checkboxes, notes.
+ *  * @param {object} data - parsed AI JSON
+ *  * @throws {Error} when neither days nor groceries are returned
+ */
 function renderPlan(data){
   const days = Array.isArray(data && data.days) ? data.days.filter(d => d && (d.day || d.meals)) : [];
   const aisles = Array.isArray(data && data.groceries) ? data.groceries.filter(a => a && (a.aisle || a.items)) : [];
@@ -513,6 +658,9 @@ function renderPlan(data){
   syncChecks();
 }
 
+/**
+ * Re-apply S.checks tick state onto freshly rendered grocery checkboxes.
+ */
 function syncChecks(){
   $$('#planOut .gItem input').forEach(box => {
     box.checked = !!S.checks[box.dataset.key];
@@ -521,6 +669,11 @@ function syncChecks(){
   });
 }
 
+/**
+ * Build a plain-text grocery list for clipboard copying, grouped by
+ *  * aisle with quantities, costs and the estimated total.
+ *  * @returns {string}
+ */
 function groceryText(){
   const data = S.week;
   if(!data || !Array.isArray(data.groceries)) return '';
@@ -562,6 +715,10 @@ const ASR = {
   MAX_MS: 25000
 };
 
+/**
+ * Reflect ASR state (idle/loading/ready/recording/transcribing) onto
+ *  * the mic button and its status note.
+ */
 function asrPaint(){
   const btn = $('#micBtn');
   const note = $('#micNote');
@@ -593,16 +750,27 @@ function asrPaint(){
   note.textContent = msg;
 }
 
+/**
+ * Choose the Whisper runtime device: WebGPU when an adapter exists,
+ *  * else wasm.
+ *  * @returns {Promise<string>} 'webgpu' | 'wasm'
+ */
 async function pickDevice(){
   try {
     if(navigator.gpu){
       const adapter = await navigator.gpu.requestAdapter();
       if(adapter) return 'webgpu';
     }
-  } catch(e) { /* wasm */ }
+  } catch(e) { /* WebGPU probe failed or unsupported — fall back to wasm */ }
   return 'wasm';
 }
 
+/**
+ * Load the Whisper transcription pipeline once, memoized via ASR.promise.
+ *  * Tries model+device combos in fallback order (WebGPU fp16 → wasm q8 →
+ *  * smaller model). Returns false on failure; ASR.status tracks progress.
+ *  * @returns {Promise<boolean>} whether a transcriber is ready
+ */
 function ensureModel(){
   if(ASR.transcriber) return Promise.resolve(true);
   if(ASR.promise) return ASR.promise;
@@ -656,6 +824,13 @@ function ensureModel(){
 
 // Prefer OfflineAudioContext for decoding — it needs no live output stream
 // and works even when a real AudioContext is suspended by autoplay policy.
+/**
+ * Decode an audio blob to an AudioBuffer.
+ *  * Prefers OfflineAudioContext — no output stream needed, works while a real
+ *  * AudioContext is suspended by autoplay policy.
+ *  * @param {Blob} blob
+ *  * @returns {Promise<AudioBuffer>}
+ */
 async function decodeToBuffer(blob){
   const bytes = await blob.arrayBuffer();
   try {
@@ -669,6 +844,12 @@ async function decodeToBuffer(blob){
 }
 
 // Offline render doubles as a resampler: 16 kHz mono is what Whisper wants.
+/**
+ * Resample an AudioBuffer to 16 kHz mono Float32Array for Whisper.
+ *  * OfflineAudioContext doubles as the resampler.
+ *  * @param {AudioBuffer} buffer
+ *  * @returns {Promise<Float32Array>} channel 0 PCM
+ */
 async function resample16k(buffer){
   const frames = Math.max(1, Math.ceil(buffer.duration * ASR.SR));
   const offline = new OfflineAudioContext(1, frames, ASR.SR);
@@ -680,6 +861,12 @@ async function resample16k(buffer){
   return rendered.getChannelData(0);
 }
 
+/**
+ * Full dictation pipeline: decode → resample → Whisper → trimmed text.
+ *  * No language hint — Whisper auto-detects the speaker's language.
+ *  * @param {Blob} blob - recorded audio
+ *  * @returns {Promise<string>} transcription (may be empty)
+ */
 async function transcribeBlob(blob){
   const buffer = await decodeToBuffer(blob);
   if(!buffer || !buffer.length) throw new Error('empty audio');
@@ -693,6 +880,11 @@ async function transcribeBlob(blob){
 }
 
 // Opus-first: best quality/size on Chrome/Firefox; mp4 covers Safari.
+/**
+ * First MediaRecorder mime type the browser supports, Opus preferred
+ *  * for quality/size on Chrome/Firefox, mp4 for Safari.
+ *  * @returns {string}
+ */
 function pickMime(){
   const candidates = [
     'audio/webm;codecs=opus', 'audio/webm',
@@ -701,6 +893,9 @@ function pickMime(){
   return candidates.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
 }
 
+/**
+ * Stop all microphone tracks and clear ASR.stream.
+ */
 function releaseStream(){
   if(ASR.stream){
     ASR.stream.getTracks().forEach(tr => { try { tr.stop(); } catch(e) {} });
@@ -708,6 +903,10 @@ function releaseStream(){
   ASR.stream = null;
 }
 
+/**
+ * Interval tick while recording: enforces the MAX_MS auto-stop cap
+ *  * and repaints the elapsed-seconds label.
+ */
 function asrTick(){
   if(!ASR.recorder) return;
   if(Date.now() - ASR.startedAt > ASR.MAX_MS){
@@ -717,6 +916,10 @@ function asrTick(){
   asrPaint();
 }
 
+/**
+ * Start dictation: open the mic, pick a mime, begin a MediaRecorder.
+ *  * Model download starts in parallel so it is warm by transcription time.
+ */
 async function startRec(){
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder || !window.AudioContext && !window.webkitAudioContext){
     toast(t('toast.noRec'));
@@ -758,16 +961,23 @@ async function startRec(){
   asrPaint();
 }
 
+/**
+ * Stop the MediaRecorder; onstop fires onRecStop() to transcribe.
+ */
 function stopRec(){
   if(!ASR.recorder) return;
   const rec = ASR.recorder;
   ASR.recorder = null;
   clearInterval(ASR.timer);
   ASR.timer = 0;
-  try { rec.stop(); } catch(e) { /* already stopped */ }
+  try { rec.stop(); } catch(e) { /* recorder may already be inactive */ }
   asrPaint();
 }
 
+/**
+ * Assemble recorded chunks into a Blob, transcribe, and append the
+ *  * result to the ingredients list (deduped). Skips clips under ~2 KB.
+ */
 async function onRecStop(){
   const type = (ASR.chunks.length && ASR.chunks[0].type) || 'audio/webm';
   const blob = new Blob(ASR.chunks, { type });
@@ -805,6 +1015,11 @@ async function onRecStop(){
   asrPaint();
 }
 
+/**
+ * Merge dictated text into the ingredients list: splits on commas/
+ *  * newlines/semicolons and dedupes case-insensitively.
+ *  * @param {string} text - transcription
+ */
 function appendIngredients(text){
   const add = String(text || '').replace(/\s+/g, ' ').replace(/^[\s,.;]+|[\s,.;]+$/g, '');
   if(!add) return;
@@ -821,6 +1036,10 @@ function appendIngredients(text){
  * UI helpers
  * ------------------------------------------------------------------ */
 let toastTimer = 0;
+/**
+ * Show a transient toast message for ~3.8 s (shared timer).
+ *  * @param {string} msg
+ */
 function toast(msg){
   const el = $('#toast');
   el.textContent = msg;
@@ -829,10 +1048,19 @@ function toast(msg){
   toastTimer = setTimeout(() => { el.hidden = true; }, 3800);
 }
 
+/**
+ * Disable a button and flag it busy while a request runs.
+ *  * @param {Element} btn
+ *  * @param {boolean} on
+ */
 function setBusy(btn, on){
   btn.disabled = !!on;
   btn.classList.toggle('busy', !!on);
 }
+/**
+ * Sync the header status UI with aiReady(): shows the model name
+ *  * when configured, hides pill+gear and reveals the Connect CTA otherwise.
+ */
 function statusPill(){
   const pill = $('#statusPill');
   const txt = $('#statusText');
@@ -849,6 +1077,10 @@ function statusPill(){
   pill.title = ready ? t('status.usingTitle', { model:S.cfg.model }) : t('status.openSettings');
 }
 
+/**
+ * Gate for AI actions: returns false when configured; otherwise
+ *  * toasts and opens the settings sheet, returning true.
+ */
 function needSetup(){
   if(aiReady()) return false;
   toast(t('toast.needSetup'));
@@ -859,6 +1091,10 @@ function needSetup(){
 /* ------------------------------------------------------------------
  * Actions
  * ------------------------------------------------------------------ */
+/**
+ * Generate recipes from the photo/ingredients and render them.
+ *  * Guarded by S.busy and needSetup(); requires photo or typed ingredients.
+ */
 async function runCook(){
   if(S.busy) return;
   if(needSetup()) return;
@@ -884,6 +1120,10 @@ async function runCook(){
   }
 }
 
+/**
+ * Generate the weekly meal plan and render it with a fresh
+ *  * (empty) grocery-check state. Guarded by S.busy and needSetup().
+ */
 async function runPlan(){
   if(S.busy) return;
   if(needSetup()) return;
@@ -906,6 +1146,10 @@ async function runPlan(){
   }
 }
 
+/**
+ * Copy the grocery list to the clipboard, falling back to
+ *  * execCommand when the Clipboard API is unavailable.
+ */
 async function copyGroceries(){
   const text = groceryText();
   if(!text){ toast(t('toast.nothingCopy')); return; }
@@ -928,6 +1172,9 @@ async function copyGroceries(){
 /* ------------------------------------------------------------------
  * Settings
  * ------------------------------------------------------------------ */
+/**
+ * Fill the settings sheet from S.cfg and show it.
+ */
 function openSettings(){
   $('#cfgUrl').value = S.cfg.baseUrl || '';
   $('#cfgKey').value = S.cfg.apiKey || '';
@@ -943,11 +1190,22 @@ function openSettings(){
   $('#settingsSheet').hidden = false;
   setTimeout(() => $('#cfgUrl').focus(), 60);
 }
+/**
+ * Hide the settings sheet.
+ */
 function closeSettings(){ $('#settingsSheet').hidden = true; }
+/**
+ * Show the normalized endpoint URL under the base-URL field.
+ */
 function updateResolved(){
   const raw = $('#cfgUrl').value.trim();
   $('#cfgResolved').textContent = raw ? resolveEndpoint(raw) : '—';
 }
+/**
+ * Collect the settings form into a cfg object; prepends https://
+ *  * when the scheme is missing and strips trailing slashes.
+ *  * @returns {object} cfg record
+ */
 function readSettings(){
   let url = $('#cfgUrl').value.trim();
   if(url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
@@ -958,11 +1216,20 @@ function readSettings(){
     temperature: Number($('#cfgTemp').value)
   };
 }
+/**
+ * Write a status line into the settings test-result area.
+ *  * @param {string} msg
+ *  * @param {string} [kind] - 'ok' | 'bad' styling class
+ */
 function setTest(msg, kind){
   const el = $('#testResult');
   el.textContent = msg;
   el.className = 'testResult' + (kind ? ' ' + kind : '');
 }
+/**
+ * Send a one-word probe chat to verify endpoint+key+model.
+ *  * Uses unsaved form values via readSettings().
+ */
 async function testConnection(){
   const cfg = readSettings();
   if(!cfg.baseUrl || !cfg.model){ setTest(t('set.errNeed'), 'bad'); return; }
@@ -974,6 +1241,10 @@ async function testConnection(){
     setTest(describeError(err), 'bad');
   }
 }
+/**
+ * GET {endpoint}/models and render model id chips for one-click
+ *  * selection into the model field. Caps the list at 120.
+ */
 async function fetchModels(){
   const cfg = readSettings();
   if(!cfg.baseUrl){ setTest(t('set.errNeedUrl'), 'bad'); return; }
@@ -1000,6 +1271,9 @@ async function fetchModels(){
 /* ------------------------------------------------------------------
  * Tabs
  * ------------------------------------------------------------------ */
+/**
+ * Switch the visible tab pane (cook/plan) and persist S.tab.
+ */
 function setTab(tab){
   S.tab = tab === 'plan' ? 'plan' : 'cook';
   $$('#tabs button').forEach(b => {
@@ -1016,6 +1290,9 @@ function setTab(tab){
 /* ------------------------------------------------------------------
  * Wiring
  * ------------------------------------------------------------------ */
+/**
+ * Push S.planIn values into the plan form controls.
+ */
 function fillPlanFromState(){
   $('#adults').value = String(S.planIn.adults);
   $('#children').value = String(S.planIn.children);
@@ -1029,6 +1306,10 @@ function fillPlanFromState(){
   $$('#daysSeg button').forEach(b => b.setAttribute('aria-selected', Number(b.dataset.days) === S.planIn.days ? 'true' : 'false'));
 }
 
+/**
+ * Attach all event listeners for tabs, settings, photo, ingredients,
+ *  * cook options, plan options and delegated result-pane handlers.
+ */
 function wire(){
   // tabs
   $$('#tabs button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
@@ -1121,7 +1402,11 @@ function wire(){
   }));
   // Bind both events: steppers/selects may only commit on 'change',
   // text/number fields stream 'input'.
-  const bindPlan = (sel, key, cast) => {
+    /**
+   * Bind a plan input to S.planIn[key] on both 'input' and 'change'
+   *      * (steppers commit on change, text fields stream input) and persist.
+   */
+const bindPlan = (sel, key, cast) => {
     $(sel).addEventListener('input', () => {
       S.planIn[key] = cast ? cast($(sel).value) : $(sel).value;
       save();
@@ -1172,6 +1457,9 @@ function wire(){
   });
 }
 
+/**
+ * Rebuild the entire UI from persisted state S.
+ */
 function restore(){
   renderPhoto();
   statusPill();
@@ -1194,6 +1482,10 @@ function restore(){
 /* ------------------------------------------------------------------
  * UI language selector / share / contact
  * ------------------------------------------------------------------ */
+/**
+ * Attach listeners for the language selector, share buttons
+ *  * and the contact sheet — chrome shared by every page.
+ */
 function wireChrome(){
   const langSelect = $('#langSelect');
   if (langSelect) {
@@ -1203,14 +1495,20 @@ function wireChrome(){
     const langFull = langBtn.querySelector('.lang-full');
     const langCode = langBtn.querySelector('.lang-code');
     const curFile = location.pathname.split('/').pop() || 'index.html';
-    const markLang = () => {
+        /**
+     * Mark the current page's language in the menu and sync the button label.
+     */
+const markLang = () => {
       langItems.forEach(li => {
         const on = li.dataset.value === curFile;
         li.setAttribute('aria-selected', on ? 'true' : 'false');
         if (on) { langFull.textContent = li.dataset.full; langCode.textContent = li.dataset.code; }
       });
     };
-    const closeLang = () => { langMenu.hidden = true; langBtn.setAttribute('aria-expanded', 'false'); };
+        /**
+     * Close the language dropdown.
+     */
+const closeLang = () => { langMenu.hidden = true; langBtn.setAttribute('aria-expanded', 'false'); };
     markLang();
     langBtn.addEventListener('click', e => {
       e.stopPropagation();
@@ -1223,7 +1521,11 @@ function wireChrome(){
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLang(); });
   }
 
-  async function sharePage(){
+    /**
+   * Share the page URL via navigator.share, falling back to
+   *    * clipboard copy + toast when the API is unavailable or cancelled.
+   */
+async function sharePage(){
     const data = { title: document.title, url: location.href };
     try {
       if (navigator.share) { await navigator.share(data); }
@@ -1243,7 +1545,10 @@ function wireChrome(){
   const contactStatus = $('#contactStatus');
   const cfSend = $('#cfSend');
 
-  function closeContact(){ if (contactSheet) contactSheet.hidden = true; }
+    /**
+   * Hide the contact sheet.
+   */
+function closeContact(){ if (contactSheet) contactSheet.hidden = true; }
   $$('[data-contact-open]').forEach(btn => btn.addEventListener('click', () => {
     if (!contactSheet) return;
     contactStatus.hidden = true; contactStatus.textContent = '';
@@ -1257,7 +1562,12 @@ function wireChrome(){
   if (contactForm) contactForm.addEventListener('submit', async ev => {
     ev.preventDefault();
     if (cfSend.disabled) return;
-    const status = (msg, ok) => {
+        /**
+     * Render a status line inside the contact sheet.
+     *      * @param {string} msg
+     *      * @param {boolean} ok - success styling
+     */
+const status = (msg, ok) => {
       contactStatus.hidden = false;
       contactStatus.textContent = msg;
       contactStatus.className = 'cStatus ' + (ok ? 'ok' : 'err');
