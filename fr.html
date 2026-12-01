@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+/* Apply the saved theme before first paint to avoid a flash. */
+try {
+  var saved = JSON.parse(localStorage.getItem('homecook-ai') || 'null');
+  if (saved && saved.theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+} catch (e) {}
+</script>
+<title>HomeCook AI — photographiez votre frigo, trouvez le dîner</title>
+<meta name="description" content="Photograph your fridge, leftovers or pantry — or just type or dictate what you have — and get weeknight recipes, a multi-day meal plan around your calorie or budget goals, and a consolidated grocery list. Runs in your browser with your own AI endpoint.">
+<meta name="keywords" content="fridge recipe AI, cook from leftovers, pantry recipe generator, meal plan generator, grocery list, food waste, bring your own AI">
+<meta name="author" content="AIKit">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" id="themeColor" content="#f7f4ec">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://jctansg.github.io/homecook-ai/fr.html">
+<link rel="alternate" hreflang="en" href="https://jctansg.github.io/homecook-ai/">
+<link rel="alternate" hreflang="zh" href="https://jctansg.github.io/homecook-ai/zh.html">
+<link rel="alternate" hreflang="hi" href="https://jctansg.github.io/homecook-ai/hi.html">
+<link rel="alternate" hreflang="es" href="https://jctansg.github.io/homecook-ai/es.html">
+<link rel="alternate" hreflang="fr" href="https://jctansg.github.io/homecook-ai/fr.html">
+<link rel="alternate" hreflang="id" href="https://jctansg.github.io/homecook-ai/id.html">
+<link rel="alternate" hreflang="pt" href="https://jctansg.github.io/homecook-ai/pt.html">
+<link rel="alternate" hreflang="ru" href="https://jctansg.github.io/homecook-ai/ru.html">
+<link rel="alternate" hreflang="ar" href="https://jctansg.github.io/homecook-ai/ar.html">
+<link rel="alternate" hreflang="ja" href="https://jctansg.github.io/homecook-ai/ja.html">
+<link rel="alternate" hreflang="ko" href="https://jctansg.github.io/homecook-ai/ko.html">
+<link rel="alternate" hreflang="vn" href="https://jctansg.github.io/homecook-ai/vn.html">
+<link rel="alternate" hreflang="x-default" href="https://jctansg.github.io/homecook-ai/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jctansg.github.io/homecook-ai/fr.html">
+<meta property="og:title" content="HomeCook AI — photographiez votre frigo, trouvez le dîner">
+<meta property="og:description" content="Photo, text or voice in — recipes, a weekly meal plan and a grocery list out. Bring your own AI endpoint.">
+<meta property="og:site_name" content="AIKit">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="zh_CN">
+<meta property="og:locale:alternate" content="hi_IN">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:locale:alternate" content="id_ID">
+<meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="ar_SA">
+<meta property="og:locale:alternate" content="ja_JP">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:locale:alternate" content="vi_VN">
+<meta property="og:image" content="https://jctansg.github.io/homecook-ai/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="HomeCook AI — photograph your fridge and get dinner recipes, a weekly meal plan and a grocery list.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="HomeCook AI — photographiez votre frigo, trouvez le dîner">
+<meta name="twitter:description" content="Photograph your fridge, leftovers or pantry — or just type or dictate what you have — and get weeknight recipes, a multi-day meal plan around your calorie or budget goals, and a consolidated grocery list. Runs in your browser with your own AI endpoint.">
+<meta name="twitter:image" content="https://jctansg.github.io/homecook-ai/og-image.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "url": "https://jctansg.github.io/homecook-ai/",
+  "inLanguage": "en",
+  "name": "HomeCook AI",
+  "description": "Photograph your fridge, leftovers or pantry — or type or dictate what you have — and get weeknight recipes, a multi-day meal plan around calorie or budget goals, and a consolidated grocery list.",
+  "applicationCategory": "LifestyleApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "featureList": [
+    "Recipes from a fridge photo, typed ingredients or voice dictation",
+    "Multi-day meal plans with calorie and budget targets",
+    "Consolidated grocery list grouped by aisle",
+    "Diet, allergy and household-size aware",
+    "On-device speech: Whisper dictation, audio never uploaded",
+    "Bring your own OpenAI-compatible AI endpoint",
+    "Private by default — photos and plans stay in this browser"
+  ]
+}
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%279%27%20fill%3D%27%237b2d26%27%2F%3E%3Cpath%20d%3D%27M8%2014h16v7a5%205%200%200%201-5%205h-6a5%205%200%200%201-5-5z%27%20fill%3D%27none%27%20stroke%3D%27%23f8f3ea%27%20stroke-width%3D%271.8%27%20stroke-linejoin%3D%27round%27%2F%3E%3Cpath%20d%3D%27M6%2014h20M11%209c0-1.4%201.2-2%201.2-3.2M16%209c0-1.4%201.2-2%201.2-3.2%27%20stroke%3D%27%23d9b46a%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20fill%3D%27none%27%2F%3E%3C%2Fsvg%3E">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="bar">
+    <div class="brand">
+      <span class="brandMark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 10h14v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M3 10h18"/><path d="M9 6.5c0-1.1 1-1.6 1-2.5M13 6.5c0-1.1 1-1.6 1-2.5"/>
+        </svg>
+      </span>
+      <span class="brandText"><b>HomeCook AI</b></span>
+    </div>
+    <div class="barRight">
+      <button class="statusPill" id="statusPill" type="button" title="Open AI settings" data-i18n-attr="title:status.openSettings" hidden>
+        <i></i><span id="statusText" data-i18n="status.noAi">No AI endpoint</span>
+      </button>
+      <button class="btn primary tiny connectBtn" id="connectBtn" type="button" hidden>
+        <svg class="connectIco" viewBox="5 1 14 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>
+        <span class="connectTxt" data-i18n="connect.btn">Connect your AI</span><span class="connectShort">AI</span>
+      </button>
+      <div class="lang-select" id="langSelect">
+        <button class="lang-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+          <span class="lang-full">English</span><span class="lang-code">EN</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <ul class="lang-menu" role="listbox" hidden>
+          <li role="option" data-value="index.html" data-full="English" data-code="EN" aria-selected="true">English</li>
+          <li role="option" data-value="zh.html" data-full="中文" data-code="ZH" aria-selected="false">中文</li>
+          <li role="option" data-value="hi.html" data-full="हिन्दी" data-code="HI" aria-selected="false">हिन्दी</li>
+          <li role="option" data-value="es.html" data-full="Español" data-code="ES" aria-selected="false">Español</li>
+          <li role="option" data-value="fr.html" data-full="Français" data-code="FR" aria-selected="false">Français</li>
+          <li role="option" data-value="id.html" data-full="Bahasa Indonesia" data-code="ID" aria-selected="false">Bahasa Indonesia</li>
+          <li role="option" data-value="pt.html" data-full="Português" data-code="PT" aria-selected="false">Português</li>
+          <li role="option" data-value="ru.html" data-full="Русский" data-code="RU" aria-selected="false">Русский</li>
+          <li role="option" data-value="ar.html" data-full="العربية" data-code="AR" aria-selected="false">العربية</li>
+          <li role="option" data-value="ja.html" data-full="日本語" data-code="JA" aria-selected="false">日本語</li>
+          <li role="option" data-value="ko.html" data-full="한국어" data-code="KO" aria-selected="false">한국어</li>
+          <li role="option" data-value="vn.html" data-full="Tiếng Việt" data-code="VN" aria-selected="false">Tiếng Việt</li>
+        </ul>
+      </div>
+      <button class="shareBtn" id="shareBtn" type="button" data-i18n-attr="aria-label:nav.share;title:nav.share" aria-label="Share" title="Share">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        <span class="shareTxt" data-i18n="nav.share">Share</span>
+      </button>
+      <button class="iconBtn" id="themeBtn" type="button" aria-label="Switch theme" title="Switch theme" data-i18n-attr="aria-label:theme.toggle;title:theme.toggle">
+        <svg class="iconSun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4L7 7M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+        <svg class="iconMoon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.3 8.3 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <button class="iconBtn" id="settingsBtn" type="button" aria-label="AI settings" title="AI settings" data-i18n-attr="aria-label:settings.aria;title:settings.aria">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M17 7h3M4 17h3M12 17h8"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1 data-i18n="hero.h1">Cook what you already have.</h1>
+    <p data-i18n="hero.p">Snap your fridge, a pile of leftovers or the pantry shelf — or just type or say what's in there — and get dinner. Then turn the same ingredients into a week of meals and one shopping list.</p>
+  </div>
+
+  <div class="tabs" id="tabs" role="tablist" aria-label="Mode" data-i18n-attr="aria-label:tabs.aria">
+    <button type="button" role="tab" data-tab="cook" aria-selected="true" id="tabCook">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+      <span data-i18n="tab.cook">Cook now</span>
+    </button>
+    <button type="button" role="tab" data-tab="plan" aria-selected="false" id="tabPlan">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5V7M16 3.5V7"/></svg>
+      <span data-i18n="tab.plan">Weekly plan</span>
+    </button>
+  </div>
+
+  <!-- ======================= COOK NOW ======================= -->
+  <section id="cookPane" role="tabpanel" aria-labelledby="tabCook">
+    <section class="card">
+      <div class="shot">
+        <div class="shotEmpty" id="shotEmpty">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2a2 2 0 0 0 1.6-.8l.5-.7A1.6 1.6 0 0 1 11.1 4h1.8a1.6 1.6 0 0 1 1.3.5l.5.7a2 2 0 0 0 1.6.8h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.3" r="3.3"/></svg>
+          <p class="shotTitle" data-i18n="shot.title">Snap your fridge, shelf or leftovers</p>
+          <p class="shotHint" data-i18n="shot.hint">One clear photo. Open the door, get the shelves in frame, avoid glare.</p>
+          <div class="shotBtns">
+            <button class="btn primary tiny" id="snapBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2a2 2 0 0 0 1.6-.8l.5-.7A1.6 1.6 0 0 1 11.1 4h1.8a1.6 1.6 0 0 1 1.3.5l.5.7a2 2 0 0 0 1.6.8h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.3" r="3.3"/></svg>
+              <span data-i18n="shot.take">Take photo</span>
+            </button>
+            <button class="btn ghost tiny" id="pickBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M20.5 15l-4.6-4.6L7 19"/></svg>
+              <span data-i18n="shot.choose">Choose photo</span>
+            </button>
+          </div>
+        </div>
+        <div class="shotFull" id="shotFull" hidden>
+          <img id="shotImg" alt="Your fridge or ingredients" data-i18n-attr="alt:shot.imgAlt">
+          <div class="shotOverlay">
+            <button class="btn tiny" id="retakeBtn" type="button" data-i18n="shot.retake">Retake</button>
+            <button class="iconBtn" id="removeShot" type="button" aria-label="Remove photo" title="Remove photo" data-i18n-attr="aria-label:shot.remove;title:shot.remove">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="ingredients"><span data-i18n="ing.label">Or type what you have</span> <span class="opt" data-i18n="ing.opt">comma separated</span></label>
+        <div class="ingRow">
+          <textarea class="input" id="ingredients" rows="2" placeholder="chicken, eggs, rice, tofu, half an onion, spinach" data-i18n-attr="placeholder:ing.placeholder"></textarea>
+          <button class="micBtn" id="micBtn" type="button" aria-label="Dictate ingredients" title="Dictate ingredients" aria-pressed="false" data-i18n-attr="aria-label:asr.dictate;title:asr.dictate">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></svg>
+          </button>
+        </div>
+        <p class="hintLine" id="micNote" hidden></p>
+      </div>
+
+      <div class="grid3">
+        <div class="field">
+          <label for="serves" data-i18n="f.serves">Serves</label>
+          <select class="input" id="serves">
+            <option value="1">1</option>
+            <option value="2" selected>2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="6">6</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="maxTime" data-i18n="f.time">Max time</label>
+          <select class="input" id="maxTime">
+            <option value="15" data-i18n="time.15">15 min</option>
+            <option value="30" selected data-i18n="time.30">30 min</option>
+            <option value="45" data-i18n="time.45">45 min</option>
+            <option value="60" data-i18n="time.60">60 min</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="diet" data-i18n="f.diet">Diet</label>
+          <select class="input" id="diet">
+            <option value="any" selected data-i18n="diet.any">Anything</option>
+            <option value="vegetarian" data-i18n="diet.vegetarian">Vegetarian</option>
+            <option value="vegan" data-i18n="diet.vegan">Vegan</option>
+            <option value="pescatarian" data-i18n="diet.pescatarian">Pescatarian</option>
+            <option value="high-protein" data-i18n="diet.highProtein">High protein</option>
+            <option value="low-carb" data-i18n="diet.lowCarb">Low carb</option>
+            <option value="gluten-free" data-i18n="diet.glutenFree">Gluten free</option>
+            <option value="dairy-free" data-i18n="diet.dairyFree">Dairy free</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="avoid"><span data-i18n="f.avoid">Avoid</span> <span class="opt" data-i18n="f.avoidOpt">allergies, dislikes</span></label>
+        <input class="input" id="avoid" type="text" placeholder="peanuts, shellfish, no cilantro" data-i18n-attr="placeholder:avoid.placeholder">
+      </div>
+
+      <button class="btn primary big" id="cookBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v8a3 3 0 0 0 6 0V3M9 11v10"/><path d="M18 3c-1.8 1.4-2.6 3.3-2.6 5.4 0 1.5.8 2.6 2.6 2.6V21"/></svg>
+        <span data-i18n="cook.btn">Find me recipes</span>
+      </button>
+      <p class="hintLine" data-i18n="cook.privacy">Photo, ingredients and diet go only to the AI endpoint you configure.</p>
+    </section>
+
+    <div id="cookOut" hidden></div>
+  </section>
+
+  <!-- ======================= WEEKLY PLAN ======================= -->
+  <section id="planPane" role="tabpanel" aria-labelledby="tabPlan" hidden>
+    <section class="card">
+      <div class="field">
+        <label data-i18n="plan.length">Plan length</label>
+        <div class="tabs" id="daysSeg" role="group" aria-label="Plan length" style="margin:0" data-i18n-attr="aria-label:plan.length">
+          <button type="button" data-days="3" aria-selected="false" data-i18n="plan.d3">3 days</button>
+          <button type="button" data-days="5" aria-selected="false" data-i18n="plan.d5">5 days</button>
+          <button type="button" data-days="7" aria-selected="true" data-i18n="plan.d7">7 days</button>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label><span data-i18n="plan.people">People</span> <span class="opt" data-i18n="plan.peopleOpt">adults + children</span></label>
+          <div class="peopleRow">
+            <input class="input" id="adults" type="number" min="1" max="20" step="1" value="2" placeholder="Adults" aria-label="Adults" data-i18n-attr="placeholder:plan.adults;aria-label:plan.adults">
+            <input class="input" id="children" type="number" min="0" max="20" step="1" value="0" placeholder="Children" aria-label="Children" data-i18n-attr="placeholder:plan.children;aria-label:plan.children">
+          </div>
+        </div>
+        <div class="field">
+          <label for="mealsPerDay" data-i18n="plan.meals">Meals a day</label>
+          <select class="input" id="mealsPerDay">
+            <option value="2" data-i18n="plan.meals2">Lunch + dinner</option>
+            <option value="3" selected data-i18n="plan.meals3">3 meals</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label for="kcalGoal"><span data-i18n="plan.kcal">Calories a day</span> <span class="opt" data-i18n="plan.kcalOpt">per person</span></label>
+          <input class="input" id="kcalGoal" type="number" min="800" max="6000" step="50" placeholder="2000">
+        </div>
+        <div class="field">
+          <label for="budgetGoal"><span data-i18n="plan.budget">Weekly budget</span> <span class="opt" data-i18n="plan.budgetOpt">whole household</span></label>
+          <div class="moneyWrap">
+            <span class="curPrefix" id="curPrefix">$</span>
+            <input class="input" id="budgetGoal" type="number" min="0" step="5" placeholder="80">
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="planDiet" data-i18n="f.diet">Diet</label>
+        <select class="input" id="planDiet">
+          <option value="any" selected data-i18n="diet.any">Anything</option>
+          <option value="vegetarian" data-i18n="diet.vegetarian">Vegetarian</option>
+          <option value="vegan" data-i18n="diet.vegan">Vegan</option>
+          <option value="pescatarian" data-i18n="diet.pescatarian">Pescatarian</option>
+          <option value="high-protein" data-i18n="diet.highProtein">High protein</option>
+          <option value="low-carb" data-i18n="diet.lowCarb">Low carb</option>
+          <option value="gluten-free" data-i18n="diet.glutenFree">Gluten free</option>
+          <option value="dairy-free" data-i18n="diet.dairyFree">Dairy free</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="planPantry"><span data-i18n="plan.pantry">Use up what you have</span> <span class="opt" data-i18n="opt.optional">optional</span></label>
+        <textarea class="input" id="planPantry" rows="2" placeholder="chicken, rice, half a cabbage, eggs" data-i18n-attr="placeholder:plan.pantryPlaceholder"></textarea>
+        <button class="btn ghost tiny" id="useIng" type="button" style="margin-top:8px" data-i18n="plan.useIng">Use my ingredients from Cook now</button>
+      </div>
+
+      <div class="field">
+        <label for="planAvoid"><span data-i18n="f.avoid">Avoid</span> <span class="opt" data-i18n="f.avoidOpt">allergies, dislikes</span></label>
+        <input class="input" id="planAvoid" type="text" placeholder="peanuts, no fish, kids hate mushrooms" data-i18n-attr="placeholder:plan.avoidPlaceholder">
+      </div>
+
+      <button class="btn primary big" id="planBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5V7M16 3.5V7M8 14h3M8 17h6"/></svg>
+        <span data-i18n="plan.btn">Build my week</span>
+      </button>
+      <p class="hintLine" data-i18n="plan.hint">Calories and costs are the model's estimate — check them if they matter medically or financially.</p>
+    </section>
+
+    <div id="planOut" hidden></div>
+  </section>
+</main>
+
+<footer class="foot" id="foot">
+  <div class="footIcons">
+    <button class="footIcon" id="footShare" type="button" data-i18n-attr="aria-label:foot.share;title:foot.share" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
+    <button class="footIcon" id="contactBtn" data-contact-open type="button" data-i18n-attr="aria-label:foot.contact;title:foot.contact" aria-label="Contact" title="Contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></button>
+    <a class="footIcon" href="https://github.com/jctansg" target="_blank" rel="noopener" data-i18n-attr="aria-label:foot.gh;title:foot.gh" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55v-2.17c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.75 2.69 1.25 3.34.95.11-.74.4-1.25.72-1.53-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
+  </div>
+</footer>
+
+<!-- ======================= SETTINGS ======================= -->
+<div class="sheet" id="settingsSheet" hidden>
+  <div class="sheetBackdrop" data-close-settings></div>
+  <form class="sheetPanel" id="settingsForm" novalidate aria-labelledby="settingsTitle">
+    <div class="sheetHead">
+      <div>
+        <h2 id="settingsTitle" data-i18n="settings.title">AI settings</h2>
+        <p data-i18n="settings.sub">Any OpenAI-compatible chat completions API. Use a vision model if you plan to snap photos.</p>
+      </div>
+      <button class="closeBtn" type="button" data-close-settings aria-label="Close settings" title="Close settings" data-i18n-attr="aria-label:settings.close;title:settings.close">✕</button>
+    </div>
+
+    <div class="field">
+      <label for="cfgUrl"><span data-i18n="settings.url">Base URL</span> <span class="opt">https://…</span></label>
+      <input class="input" id="cfgUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.openai.com/v1">
+      <p class="hintLine"><span data-i18n="settings.endpoint">Endpoint:</span> <code id="cfgResolved">—</code></p>
+    </div>
+
+    <div class="field">
+      <label for="cfgKey"><span data-i18n="settings.key">API key</span> <span class="opt" data-i18n="settings.keyOpt">stored in this browser</span></label>
+      <div class="keyRow">
+        <input class="input" id="cfgKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…">
+        <button class="btn ghost tiny" id="toggleKey" type="button" data-i18n="settings.show">Show</button>
+      </div>
+      <p class="hintLine" data-i18n="settings.keyHint">Leave blank for local servers that need no auth.</p>
+    </div>
+
+    <div class="field">
+      <label for="cfgModel"><span data-i18n="settings.model">Model</span> <span class="opt" data-i18n="settings.modelOpt">exact id, must accept images</span></label>
+      <div class="keyRow">
+        <input class="input" id="cfgModel" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-4o-mini">
+        <button class="btn ghost tiny" id="fetchModels" type="button" data-i18n="settings.list">List</button>
+      </div>
+      <div class="modelChips" id="modelChips" hidden></div>
+    </div>
+
+    <div class="field">
+      <label for="cfgTemp"><span data-i18n="settings.temp">Temperature</span> <span class="opt" data-i18n="settings.tempOpt">steadier ← → more creative</span></label>
+      <div class="keyRow" style="align-items:center">
+        <input id="cfgTemp" type="range" min="0" max="1.2" step="0.05" value="0.6" style="flex:1 1 auto;accent-color:var(--accent);height:24px">
+        <span id="cfgTempVal" style="font-family:var(--mono);font-size:11px;color:var(--ink-2);min-width:34px;text-align:right">0.60</span>
+      </div>
+    </div>
+
+    <div class="sheetFoot">
+      <button class="btn ghost" id="testConn" type="button" data-i18n="settings.test">Test connection</button>
+      <button class="btn primary" type="submit" data-i18n="settings.save">Save settings</button>
+      <div class="testResult" id="testResult"></div>
+    </div>
+
+    <p class="privacy" data-i18n-html="settings.privacy"><b>Privacy:</b> this page has no backend. Your key, photo, ingredients and plans stay in this browser's localStorage, and requests go only to the endpoint you enter. Speech is transcribed locally with a Whisper model — the audio is never uploaded.</p>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<input type="file" id="fileInput" accept="image/*" hidden>
+<input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+
+<!-- ======================= CONTACT ======================= -->
+<div class="sheet" id="contactSheet" hidden>
+  <div class="sheetBackdrop" data-close-contact></div>
+  <div class="sheetPanel contactPanel" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
+    <div class="sheetHead">
+      <h2 id="contactTitle" data-i18n="contact.title">Contact</h2>
+      <button class="closeBtn" type="button" data-close-contact aria-label="Close" title="Close" data-i18n-attr="aria-label:common.close;title:common.close">✕</button>
+    </div>
+    <form id="contactForm" novalidate>
+      <label class="cField"><span data-i18n="contact.name">Name</span>
+        <input class="input" id="cfName" name="name" type="text" required maxlength="100" autocomplete="name">
+      </label>
+      <label class="cField"><span data-i18n="contact.email">Email</span>
+        <input class="input" id="cfEmail" name="email" type="email" required maxlength="200" autocomplete="email">
+      </label>
+      <label class="cField"><span data-i18n="contact.message">Message</span>
+        <textarea class="input" id="cfMessage" name="message" rows="5" required minlength="10" maxlength="5000"></textarea>
+      </label>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn primary cSend" id="cfSend" type="submit"><span data-i18n="contact.send">Send</span></button>
+      <p class="cStatus" id="contactStatus" role="status" hidden></p>
+    </form>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>

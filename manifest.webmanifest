@@ -1,0 +1,18 @@
+{
+  "name": "HomeCook AI",
+  "short_name": "HomeCook",
+  "description": "Snap your fridge, leftovers or pantry — or type what you have — and get recipes, a weekly meal plan and a grocery list. Bring your own AI endpoint.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f4ec",
+  "theme_color": "#7b2d26",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
